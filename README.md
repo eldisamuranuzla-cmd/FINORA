@@ -1,2 +1,1 @@
-# FINORA
-KNTG Finance - Financial Intelligence System
+FINORA V5 — configure Firebase web config, enable email/password, create one user, replace UID in firestore.rules and publish rules in Firebase Console. Add GitHub Pages domain to authorized domains. Import private JSON via Riwayat once after login. Never upload private JSON. Online only; test on two devices before real use. Firestore single document limit 1 MiB. Shared account cannot identify individual operators.

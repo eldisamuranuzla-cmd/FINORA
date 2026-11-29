@@ -1,0 +1,2 @@
+rules_version = '2';
+service cloud.firestore { match /databases/{database}/documents { match /finora/{uid} { allow read, write: if request.auth != null && request.auth.uid == uid && uid == 'REPLACE_WITH_SHARED_USER_UID'; } } }
