@@ -151,9 +151,7 @@ function printAgreement(l){
  <div class="stamp"><div>Saksi (opsional): ____________________</div><div class="stampbox">Ruang meterai</div></div>
  <div class="foot">FINORA FINANCE · Dokumen simulasi. Lengkapi identitas dan ketentuan para pihak serta lakukan pemeriksaan hukum sebelum digunakan sebagai perjanjian final.</div>
  </article>
- <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
- <script>
- function downloadAgreementPDF(){
+ <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"><\/script>\n <script>\n function downloadAgreementPDF(){
    try{
      if(!window.jspdf||!window.jspdf.jsPDF){alert('Library PDF belum termuat. Pastikan internet aktif, lalu coba lagi atau gunakan tombol Cetak.');return}
      const {jsPDF}=window.jspdf,doc=new jsPDF({unit:'mm',format:'a4'});
@@ -217,7 +215,7 @@ function printAgreement(l){
      doc.save('SPK_FINORA_'+${JSON.stringify(l.name.replace(/[^a-z0-9_-]/gi,'_'))}+'.pdf');
    }catch(err){alert('PDF belum berhasil dibuat: '+err.message)}
  }
- </script></body></html>`;
+ <\/script></body></html>`;
  const w=window.open('','_blank');
  if(!w){alert('Izinkan pop-up untuk melihat SPK.');return}
  w.document.open();w.document.write(html);w.document.close();
