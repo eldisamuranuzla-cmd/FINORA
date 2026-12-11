@@ -1,14 +1,7 @@
-FINORA V5.8 - SIMULATOR PINJAMAN & PREVIEW SPK
-
-Perubahan:
-- Menambahkan menu terpisah "Simulasi Pinjaman".
-- Simulasi menggunakan input nama, pokok, skema, tenor, tanggal, dan bulan pelunasan pokok.
-- Preview SPK dibuka di tab baru; pengguna dapat meninjau sebelum mencetak/menyimpan PDF.
-- Simulasi tidak menulis data ke Firebase, tidak mengubah saldo, dan tidak mencairkan pinjaman.
-
-Pemasangan:
-Ganti index.html di repository dengan file index.html dari paket ini.
-Pertahankan firebase-config.js, sw.js, manifest.json, ikon, dan konfigurasi hosting yang sudah ada.
-
-Catatan:
-Perubahan ini menambahkan simulasi tanpa menyentuh skema penyimpanan pinjaman yang ada. Uji di staging terlebih dahulu sebelum deploy produksi.
+FINORA V5.8.2 — COLLECTION CUSTOMER MANAGEMENT
+- Tabel Data Nasabah Collection dengan tombol Edit dan Hapus.
+- Urutan daftar nasabah berdasarkan tanggal pencairan terbaru (descending).
+- Penghapusan memerlukan dua konfirmasi dan menghapus pinjaman beserta riwayat pembayaran terkait.
+- Penghapusan berdampak pada saldo, piutang, Collection, dan laporan.
+- Tidak ada migrasi skema Firebase.
+Instalasi: ganti index.html pada repository; pertahankan firebase-config.js, sw.js, manifest.json, dan ikon.
