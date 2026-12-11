@@ -37,13 +37,22 @@ function manageLoanAction(e){
    d.loans=d.loans.filter(x=>x.id!==id);save();return;
  }
  let name=prompt('Nama nasabah',l.name);if(name===null||!name.trim())return;
- if(l.pay.length){if(confirm('Pinjaman memiliki riwayat pembayaran. Hanya nama yang dapat dikoreksi melalui edit cepat. Simpan?')){l.name=name.trim();save()}return}
+ if((l.pay||[]).length){
+  let principalDueMonth=prompt('Bulan pengembalian pokok (format YYYY-MM, contoh 2027-01)',l.principalDueMonth||'2027-01');
+  if(principalDueMonth===null)return;
+  let validMonth=v=>/^\d{4}-(0[1-9]|1[0-2])$/.test(v);
+  if(!validMonth(principalDueMonth)||principalDueMonth<l.due.slice(0,7))return alert('Format bulan tidak valid atau lebih awal dari jatuh tempo pertama.');
+  if(confirm('Simpan perubahan nama dan bulan pengembalian pokok? Riwayat pembayaran dan nilai transaksi tidak akan diubah.')){
+   Object.assign(l,{name:name.trim(),principalDueMonth});save();
+  }
+  return;
+ }
  let date=prompt('Tanggal pencairan (YYYY-MM-DD)',l.date);if(date===null)return;
  let due=prompt('Tanggal bunga pertama / jatuh tempo awal (YYYY-MM-DD)',l.due);if(due===null)return;
  let principal=prompt('Pokok pinjaman',l.principal);if(principal===null)return;
  let interest=prompt('Bunga rupiah per periode',l.interest);if(interest===null)return;
  let principalDueMonth=prompt('Bulan pengembalian pokok (format YYYY-MM, contoh 2027-01)',l.principalDueMonth||'2027-01');if(principalDueMonth===null)return;
- let validMonth=v=>/^\\d{4}-(0[1-9]|1[0-2])$/.test(v);
+ let validMonth=v=>/^\d{4}-(0[1-9]|1[0-2])$/.test(v);
  let valid=v=>/^\d{4}-\d{2}-\d{2}$/.test(v)&&!isNaN(Date.parse(v))&&new Date(v).toISOString().slice(0,10)===v;
  if(!valid(date)||!valid(due)||date>today()||due<date||!validMonth(principalDueMonth)||principalDueMonth<due.slice(0,7)||!Number.isSafeInteger(+principal)||+principal<=0||!Number.isSafeInteger(+interest)||+interest<0||cash()+l.principal-+principal<0)return alert('Data atau saldo tidak valid. Bulan pengembalian pokok harus sama dengan atau setelah bulan bunga pertama.');
  if(confirm('Simpan koreksi pinjaman dan bulan pengembalian pokok?')){Object.assign(l,{name:name.trim(),date,due,principal:+principal,interest:+interest,principalDueMonth,anchor:false});save()}
