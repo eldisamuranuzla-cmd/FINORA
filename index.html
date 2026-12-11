@@ -47,7 +47,87 @@ function syncScheme(){let scheme=schemeEl.value,tenor=+tenorEl.value;pmWrap.hidd
 schemeEl.onchange=syncScheme;tenorEl.onchange=syncScheme;syncScheme();
 const oldLoanSubmit=$('loan').onsubmit;
 $('loan').onsubmit=e=>{e.preventDefault();let f=new FormData(e.target),scheme=f.get('scheme'),tenor=+f.get('tenor'),principalMonth=+f.get('principalMonth');if(scheme!=='legacy'&&f.get('frequency')!=='monthly')return alert('Dua skema FINORA menggunakan periode bulanan.');if(scheme==='fixed20'&&(principalMonth<1||principalMonth>tenor))return alert('Bulan pelunasan pokok harus berada dalam tenor.');let p=+f.get('principal');if(p>cash())return alert('Saldo tidak cukup');if(f.get('date')>today()||f.get('due')<f.get('date'))return alert('Jatuh tempo tidak valid');let rate=+f.get('rate');if(!Number.isFinite(rate)||rate<0)return alert('Bunga tidak valid');let loan={id:Date.now().toString(36)+Math.random().toString(36).slice(2),name:f.get('name').trim(),principal:p,interest:Math.round(p*rate/100),date:f.get('date'),due:f.get('due'),anchor:false,frequency:'monthly',pay:[],scheme,rate,tenor:scheme==='legacy'?null:tenor,principalMonth:scheme==='fixed20'?principalMonth:null};d.loans.push(loan);e.target.reset();dates();syncScheme();autoDue();$('preview').textContent='';save();setTimeout(()=>{if(confirm('Pinjaman tersimpan. Buat SPK FINORA FINANCE sekarang?'))printAgreement(loan)},250)};
-function printAgreement(l){const months=l.tenor||12,rate=l.rate??(100*l.interest/l.principal),fixed=l.scheme==='fixed20',declining=l.scheme==='declining15';let scheduleRows=[];let remaining=l.principal;for(let k=1;k<=months;k++){let due=anniversary(l.due,k-1),interest=Math.round(remaining*rate/100),principal=declining?Math.ceil(l.principal/months):fixed&&k===l.principalMonth?l.principal:0;if(principal>remaining)principal=remaining;scheduleRows.push({k,due,principal,interest,total:principal+interest});remaining-=principal;if(fixed&&k===l.principalMonth)remaining=0;}const fmt=n=>rp(n);const html=`<!doctype html><html lang="id"><meta charset="utf-8"><title>SPK FINORA FINANCE</title><style>body{font:12px Arial;color:#172235;margin:32px}header{border-bottom:4px solid #b99750;padding-bottom:14px;margin-bottom:22px}h1{letter-spacing:4px;color:#10233e;margin:0}h2{font-size:16px;text-align:center;margin:22px 0}table{border-collapse:collapse;width:100%;margin:14px 0}td,th{border:1px solid #9aa6b5;padding:7px;text-align:left}th{background:#edf1f5}.field{border-bottom:1px dotted #687789;display:inline-block;min-width:180px;padding:3px}.sign{display:flex;justify-content:space-between;margin-top:65px;gap:40px}.sign div{width:45%;text-align:center}.note{font-size:10px;color:#555}@media print{button{display:none}body{margin:18mm}}</style><header><h1>FINORA FINANCE</h1><div>KNTG FINANCE · SURAT PERJANJIAN PINJAMAN</div></header><h2>SURAT PERJANJIAN PINJAMAN</h2><p>Nomor: <span class="field">________________</span></p><p>Pada tanggal <b>${esc(l.date)}</b>, para pihak menyepakati pinjaman dengan rincian berikut:</p><p>Nama penerima pinjaman: <b>${esc(l.name)}</b></p><p>Pokok pinjaman: <b>${fmt(l.principal)}</b></p><p>Skema: <b>${fixed?'Bunga tetap 20%, pokok dilunasi pada bulan pilihan':declining?'Bunga menurun 15%, pokok dicicil':'Skema lama / fleksibel'}</b></p><p>Suku bunga: <b>${rate}% per bulan</b></p><p>Tenor: <b>${months} bulan</b></p><p>Tanggal mulai: <b>${esc(l.date)}</b> · Tanggal bunga pertama: <b>${esc(l.due)}</b></p>${fixed?`<p>Bulan pelunasan seluruh pokok: <b>Bulan ke-${l.principalMonth}</b> (tanggal ${esc(anniversary(l.due,l.principalMonth-1))}). Pokok tidak berkurang sebelum pelunasan tersebut.</p>`:''}${declining?'<p>Pokok direncanakan dicicil setiap bulan; bunga dihitung dari sisa pokok pada awal periode. Jadwal berikut merupakan simulasi dan harus disepakati para pihak.</p>':''}<h3>Jadwal pembayaran</h3><table><thead><tr><th>Bulan</th><th>Jatuh tempo</th><th>Pokok</th><th>Bunga</th><th>Total</th><th>Sisa pokok</th></tr></thead><tbody>${scheduleRows.map(r=>`<tr><td>${r.k}</td><td>${r.due}</td><td>${fmt(r.principal)}</td><td>${fmt(r.interest)}</td><td>${fmt(r.total)}</td><td>${fmt(Math.max(0,l.principal-scheduleRows.slice(0,r.k).reduce((a,x)=>a+x.principal,0)))}</td></tr>`).join('')}</tbody></table><h3>Ketentuan</h3><ol><li>Pembayaran dilakukan sesuai jadwal dan nilai yang disepakati para pihak.</li><li>Pembayaran lebih awal, pelunasan dipercepat, dan perubahan jadwal harus dicatat serta disetujui tertulis oleh kedua pihak.</li><li>Setiap pembayaran wajib diberikan bukti penerimaan.</li><li>Identitas lengkap, alamat, nomor identitas, ketentuan keterlambatan, penyelesaian sengketa, serta ketentuan lain harus dilengkapi sebelum penandatanganan.</li></ol><p>Dengan menandatangani dokumen ini, para pihak menyatakan telah membaca dan menyetujui isi perjanjian serta jadwal pembayaran.</p><div class="sign"><div>Pemberi Pinjaman<br><br><br><br>(____________________)</div><div>Penerima Pinjaman<br><br><br><br>(____________________)</div></div><p style="margin-top:40px">Saksi (opsional): ____________________ <span style="float:right">Meterai sesuai ketentuan</span></p><p class="note">Template otomatis FINORA FINANCE. Lengkapi identitas para pihak dan lakukan pemeriksaan hukum sebelum digunakan sebagai perjanjian final. Jadwal adalah simulasi berdasarkan data input.</p><button onclick="window.print()">Cetak / Simpan sebagai PDF</button></html>`;let w=window.open('','_blank');if(!w){alert('Izinkan pop-up untuk membuat SPK.');return}w.document.write(html);w.document.close();}
+function printAgreement(l){
+ const months=l.tenor||12,rate=l.rate??(100*l.interest/l.principal),fixed=l.scheme==='fixed20',declining=l.scheme==='declining15';
+ let scheduleRows=[],remaining=l.principal,totalInterest=0;
+ for(let k=1;k<=months;k++){
+   const due=anniversary(l.due,k-1),interest=Math.round(remaining*rate/100);
+   let principal=declining?(k===months?remaining:Math.floor(l.principal/months)):fixed&&k===l.principalMonth?remaining:0;
+   if(principal>remaining)principal=remaining;
+   scheduleRows.push({k,due,principal,interest,total:principal+interest,remaining:remaining-principal});
+   totalInterest+=interest;remaining-=principal;
+ }
+ const fmt=n=>rp(n), totalPrincipal=scheduleRows.reduce((a,r)=>a+r.principal,0);
+ const totalPay=totalInterest+totalPrincipal;
+ const schemeName=fixed?'Bunga tetap 20% — bunga dibayar berkala, pokok dilunasi pada bulan pilihan':declining?'Bunga menurun 15% — pokok dicicil, bunga dihitung dari sisa pokok':'Skema lama / fleksibel';
+ const rows=scheduleRows.map(r=>`<tr><td>${r.k}</td><td>${esc(r.due)}</td><td>${fmt(r.principal)}</td><td>${fmt(r.interest)}</td><td>${fmt(r.total)}</td><td>${fmt(r.remaining)}</td></tr>`).join('');
+ const html=`<!doctype html><html lang="id"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>SPK FINORA FINANCE</title>
+ <style>
+ *{box-sizing:border-box}body{margin:0;background:#e9edf2;color:#172235;font:11pt/1.45 Arial,sans-serif}
+ .toolbar{position:sticky;top:0;z-index:10;background:#10233e;color:#fff;padding:10px 14px;display:flex;gap:10px;justify-content:center;box-shadow:0 2px 8px #0002}
+ .toolbar button{border:0;border-radius:6px;background:#60e4bc;color:#10233e;font-weight:700;padding:11px 18px;font-size:14px}
+ .paper{width:210mm;min-height:297mm;margin:18px auto;background:#fff;padding:17mm 18mm;box-shadow:0 2px 14px #0002}
+ header{border-bottom:4px solid #b99750;padding-bottom:10px;margin-bottom:20px;display:flex;align-items:center;justify-content:space-between}
+ .brand h1{font-size:24pt;letter-spacing:4px;color:#10233e;margin:0;font-weight:700}.brand small{font-size:8pt;letter-spacing:1px;color:#536174}
+ .mark{width:44px;height:44px;border:2px solid #b99750;color:#b99750;border-radius:9px;display:grid;place-items:center;font-size:26px;font-weight:bold}
+ h2{text-align:center;font-size:15pt;letter-spacing:.7px;margin:18px 0 22px;color:#10233e}
+ h3{font-size:11pt;color:#10233e;margin:18px 0 8px;border-bottom:1px solid #d8dee7;padding-bottom:5px}
+ p{margin:7px 0}.meta{display:grid;grid-template-columns:1fr 1fr;gap:8px 20px;margin:14px 0}
+ .item{border-bottom:1px solid #d9dee7;padding:5px 0}.item b{display:block;font-size:8.5pt;color:#667386;font-weight:400}.item span{font-weight:700}
+ .summary{background:#f4f6f9;border-left:3px solid #b99750;padding:10px 13px;margin:14px 0}
+ table{border-collapse:collapse;width:100%;margin:10px 0 16px;font-size:9pt}
+ th{background:#10233e;color:#fff;font-weight:600;text-align:left}
+ th,td{border:1px solid #cbd3dd;padding:7px 6px}tbody tr:nth-child(even){background:#f5f7fa}
+ .terms{padding-left:20px}.terms li{margin:7px 0}
+ .signatures{display:grid;grid-template-columns:1fr 1fr;gap:45px;margin-top:45px;text-align:center}
+ .signline{margin-top:65px;border-top:1px solid #344256;padding-top:7px}
+ .stamp{margin:26px 0 0;display:flex;justify-content:space-between;align-items:center}
+ .stampbox{width:115px;height:65px;border:1px dashed #9aa6b5;display:grid;place-items:center;color:#778397;font-size:8pt}
+ .foot{margin-top:24px;padding-top:8px;border-top:1px solid #d9dee7;color:#697586;font-size:8pt}
+ @page{size:A4;margin:0}
+ @media print{body{background:#fff}.toolbar{display:none}.paper{margin:0;width:210mm;min-height:297mm;box-shadow:none;padding:17mm 18mm;page-break-after:always}.paper:last-child{page-break-after:auto}}
+ @media screen and (max-width:760px){.paper{margin:0;width:100%;min-height:0;padding:22px 18px;box-shadow:none}.meta{grid-template-columns:1fr}.toolbar{position:sticky}.paper table{font-size:8pt}.paper th,.paper td{padding:5px 3px}}
+ </style></head><body>
+ <div class="toolbar"><button onclick="window.print()">Cetak / Simpan sebagai PDF</button><button onclick="window.close()" style="background:#fff;color:#10233e">Tutup preview</button></div>
+ <article class="paper">
+ <header><div class="brand"><h1>FINORA</h1><small>FINANCE · KNTG FINANCE</small></div><div class="mark">F</div></header>
+ <h2>SURAT PERJANJIAN PINJAMAN</h2>
+ <p><b>Nomor:</b> ______________________________</p>
+ <p>Pada tanggal <b>${esc(l.date)}</b>, para pihak sepakat atas perjanjian pinjaman dengan rincian berikut:</p>
+ <div class="meta">
+ <div class="item"><b>Nama penerima pinjaman</b><span>${esc(l.name)}</span></div>
+ <div class="item"><b>Pokok pinjaman</b><span>${fmt(l.principal)}</span></div>
+ <div class="item"><b>Skema pinjaman</b><span>${schemeName}</span></div>
+ <div class="item"><b>Suku bunga</b><span>${rate}% per bulan</span></div>
+ <div class="item"><b>Tenor</b><span>${months} bulan</span></div>
+ <div class="item"><b>Tanggal pencairan</b><span>${esc(l.date)}</span></div>
+ <div class="item"><b>Tanggal bunga pertama</b><span>${esc(l.due)}</span></div>
+ ${fixed?`<div class="item"><b>Bulan pelunasan pokok</b><span>Bulan ke-${l.principalMonth} (${esc(anniversary(l.due,l.principalMonth-1))})</span></div>`:''}
+ </div>
+ <div class="summary"><b>Ringkasan kewajiban terjadwal</b><br>Total pokok: ${fmt(totalPrincipal)} &nbsp; | &nbsp; Total bunga: ${fmt(totalInterest)}<br><b>Total pembayaran terjadwal: ${fmt(totalPay)}</b></div>
+ <h3>Jadwal pembayaran</h3>
+ <table><thead><tr><th>Bulan</th><th>Jatuh tempo</th><th>Pokok</th><th>Bunga</th><th>Total</th><th>Sisa pokok</th></tr></thead><tbody>${rows}</tbody></table>
+ <h3>Ketentuan perjanjian</h3>
+ <ol class="terms">
+ <li>Penerima pinjaman berkewajiban membayar pokok dan bunga sesuai skema serta jadwal yang disepakati dalam dokumen ini.</li>
+ <li>Untuk skema bunga tetap, bunga dibayarkan setiap periode dan pokok dilunasi pada bulan pelunasan pokok yang tercantum.</li>
+ <li>Untuk skema bunga menurun, pokok dicicil sesuai jadwal dan bunga dihitung berdasarkan sisa pokok pada awal periode.</li>
+ <li>Pembayaran lebih awal, pembayaran sebagian, atau perubahan jadwal harus dicatat dan disetujui tertulis oleh kedua pihak.</li>
+ <li>Pemberi pinjaman wajib memberikan bukti atas setiap pembayaran yang diterima.</li>
+ <li>Identitas lengkap, alamat, nomor identitas, ketentuan keterlambatan, penyelesaian sengketa, dan ketentuan lain wajib dilengkapi serta diperiksa sebelum penandatanganan.</li>
+ </ol>
+ <p>Dengan menandatangani dokumen ini, para pihak menyatakan telah membaca, memahami, dan menyetujui isi perjanjian serta jadwal pembayaran di atas.</p>
+ <div class="signatures">
+ <div>Pemberi Pinjaman<div class="signline">(________________________)</div></div>
+ <div>Penerima Pinjaman<div class="signline">(________________________)</div></div>
+ </div>
+ <div class="stamp"><div>Saksi (opsional): ____________________</div><div class="stampbox">Ruang meterai</div></div>
+ <div class="foot">FINORA FINANCE · Dokumen simulasi. Lengkapi identitas dan ketentuan para pihak serta lakukan pemeriksaan hukum sebelum digunakan sebagai perjanjian final.</div>
+ </article></body></html>`;
+ const w=window.open('','_blank');
+ if(!w){alert('Izinkan pop-up untuk melihat SPK.');return}
+ w.document.open();w.document.write(html);w.document.close();
+}
 const simScheme=$('simScheme'),simTenor=$('simTenor'),simRate=$('simRate'),simPM=$('simPrincipalMonth'),simPMWrap=$('simPrincipalMonthWrap');function syncSim(){let n=+simTenor.value;simPM.innerHTML=Array.from({length:n},(_,i)=>`<option value="${i+1}">Bulan ke-${i+1}</option>`).join('');simPM.value=String(n);simPMWrap.hidden=simScheme.value!=='fixed20';simRate.value=simScheme.value==='fixed20'?'20':'15';simRate.readOnly=true;}simScheme.onchange=syncSim;simTenor.onchange=syncSim;syncSim();$('simForm').onsubmit=e=>{e.preventDefault();let f=new FormData(e.target),principal=+f.get('principal'),tenor=+f.get('tenor'),scheme=f.get('scheme'),date=f.get('date'),due=f.get('due'),rate=+f.get('rate'),principalMonth=+f.get('principalMonth');if(!principal||principal<1)return alert('Masukkan pokok pinjaman yang valid.');if(!date||!due||due<date)return alert('Tanggal bunga pertama tidak boleh sebelum tanggal pencairan.');if(scheme==='fixed20'&&(principalMonth<1||principalMonth>tenor))return alert('Bulan pelunasan pokok harus berada dalam tenor.');let loan={id:'SIMULASI',name:f.get('name').trim(),principal,interest:Math.round(principal*rate/100),date,due,anchor:false,frequency:'monthly',pay:[],scheme,rate,tenor,principalMonth:scheme==='fixed20'?principalMonth:null};let months=tenor,remaining=principal,totalInterest=0,totalPrincipal=0;for(let k=1;k<=months;k++){let interest=Math.round(remaining*rate/100),p=scheme==='declining15'?(k===months?remaining:Math.floor(principal/months)):(k===principalMonth?remaining:0);totalInterest+=interest;totalPrincipal+=p;remaining-=p;}$('simSummary').innerHTML=`<div class="tile"><b>Ringkasan simulasi</b><p>Pokok: ${rp(principal)}</p><p>Bunga total terjadwal: ${rp(totalInterest)}</p><p>Pokok terjadwal: ${rp(totalPrincipal)}</p><p>Total pembayaran terjadwal: ${rp(totalInterest+totalPrincipal)}</p></div>`;printAgreement(loan);};
 const origRowsClick=$('rows').onclick;$('rows').addEventListener('click',e=>{let id=e.target.dataset.spk;if(!id)return;let l=d.loans.find(x=>x.id===id);if(l)printAgreement(l)});
 const oldRenderSPK=render;render=function(){oldRenderSPK();$('rows').querySelectorAll('tr').forEach(tr=>{let edit=tr.querySelector('[data-edit]');if(!edit)return;let id=edit.dataset.edit;let cell=tr.lastElementChild;cell.insertAdjacentHTML('beforeend',`<button type="button" data-spk="${esc(id)}" style="margin-top:4px">SPK PDF</button>`)})};
